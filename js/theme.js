@@ -1,0 +1,1 @@
+try{var t=localStorage.getItem("cl-theme");if(t==="light"||t==="dark"){document.documentElement.setAttribute("data-theme",t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="light"?"#fff7e6":"#050810")}}catch(e){}
