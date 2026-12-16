@@ -94,6 +94,8 @@ function classify(r) {
   }
   return { status: "uncertain", why: "HTTP " + c };
 }
+const LANGS = { en: "English", ar: "Arabic", de: "German" };
+function pageLang(body) { const x = /<html[^>]*\blang=["']?([a-zA-Z]{2,3})/i.exec(body || ""); return x ? x[1].toLowerCase() : ""; }
 const slots = {};
 async function slot(h) { const prev = slots[h] || Promise.resolve(); let rel; slots[h] = new Promise(r => rel = r); await prev; await sleep(200); return rel; }
 async function probe(url) { const rel = await slot(host(url)); try { return await get(url); } finally { rel(); } }
@@ -107,7 +109,7 @@ async function checkAll(lib, oss, st, rep) {
   await pool(items, CONC, async it => {
     const prev = st[it.id] || {}, r = await probe(it.url), c = classify(r), rec = { checked: today(), code: r.code || null };
     if (c.status === "ok") {
-      rec.status = "ok"; rec.fails = 0; rec.title = c.m.title || prev.title || "";
+      rec.status = "ok"; rec.fails = 0; rec.title = c.m.title || prev.title || ""; { const pl = pageLang(r.body); if (pl && !LANGS[pl] && it.ref && !/youtube\.com/.test(it.url)) rep.wrongLang.push({ it, lang: pl }); }
       if (prev.status === "dead") rep.revived.push(it);
       if (prev.title && c.m.title && prev.title.toLowerCase().replace(/\W+/g, "") !== c.m.title.toLowerCase().replace(/\W+/g, "")) rep.titleChanged.push({ it, from: prev.title, to: c.m.title });
       if (r.permanent && r.redirected && it.url.replace(/\/+$/, "") !== r.final.replace(/\/+$/, "")) {
@@ -153,12 +155,12 @@ async function discover(lib, st, rep) {
     for (const [title, u] of links) { const n = norm(u); if (known.has(n) || knownC.has(n) || seenHere.has(n) || !okCandidate(title, u)) continue; seenHere.add(n); fresh.push([title, u]); }
     rep.sources.push(s.name + ": " + links.length + " links read, " + fresh.length + " new, checking up to " + (s.limit || 30));
     await pool(fresh.slice(0, s.limit || 30), CONC, async ([title, u]) => {
-      let final = u, m = { title: "", desc: "" };
-      if (!NOPROBE) { const p = await probe(u), c = classify(p); if (c.status !== "ok") return; final = p.final; m = c.m; }
+      let final = u, m = { title: "", desc: "" }, lang = "en";
+      if (!NOPROBE) { const p = await probe(u), c = classify(p); if (c.status !== "ok") return; final = p.final; m = c.m; lang = pageLang(p.body) || "en"; if (!LANGS[lang]) { rep.skipped.push(final + " (language: " + lang + ", only en, ar, de are allowed)"); return; } }
       found.push({
         id: "auto-" + slug(title) + "-" + crypto.createHash("sha1").update(final).digest("hex").slice(0, 4), title: title.slice(0, 110), provider: host(final), type: s.resourceType || "course",
         subject: s.subject, level: s.level || "intermediate", stage: s.stage || ["university"], description: m.desc || ("Found in " + s.name + "."), url: final, access: s.access || "varies",
-        language: "English", tags: (s.tags || []).concat("auto-discovered"), auto: true, source: s.name, found: today()
+        language: LANGS[lang], tags: (s.tags || []).concat("auto-discovered"), auto: true, source: s.name, found: today()
       });
     });
   }
@@ -187,11 +189,11 @@ async function addInbox(file, lib, st, rep) {
     if (!/^https?:\/\//.test(u)) { rep.skipped.push(line + " (not an http/https URL)"); continue; }
     if (!subj.has(subject)) { rep.skipped.push(line + " (unknown subject '" + subject + "'; use one of: " + [...subj].join(", ") + ")"); continue; }
     if (known.has(norm(u))) { rep.skipped.push(u + " (already in the library)"); continue; }
-    let final = u, m = { title: "", desc: "" };
-    if (!NOPROBE) { const p = await probe(u), c = classify(p); if (c.status !== "ok") { rep.skipped.push(u + " (" + (c.why || "unavailable") + ")"); continue; } final = p.final; m = c.m; }
+    let final = u, m = { title: "", desc: "" }, lang = "en";
+    if (!NOPROBE) { const p = await probe(u), c = classify(p); if (c.status !== "ok") { rep.skipped.push(u + " (" + (c.why || "unavailable") + ")"); continue; } final = p.final; m = c.m; lang = pageLang(p.body) || "en"; if (!LANGS[lang]) { rep.skipped.push(u + " (page language is " + lang + "; only en, ar, de are allowed)"); continue; } }
     const title = m.title || u; let id = slug(title) || "item"; while (ids.has(id)) id += "-" + Math.floor(Math.random() * 90 + 10);
     ids.add(id); known.add(norm(final));
-    const res = { id, title, provider: host(final), type, subject, level, stage: stage.split(",").map(x => x.trim()), description: m.desc || title, url: final, access: "varies", language: "English", tags: tags ? tags.split(",").map(x => x.trim()) : [] };
+    const res = { id, title, provider: host(final), type, subject, level, stage: stage.split(",").map(x => x.trim()), description: m.desc || title, url: final, access: "varies", language: LANGS[lang], tags: tags ? tags.split(",").map(x => x.trim()) : [] };
     lib.resources.push(res); st[id] = { status: "ok", fails: 0, checked: today(), title: m.title }; rep.added.push(res);
   }
 }
@@ -211,7 +213,7 @@ function prune(lib, st, rep) {
 (async () => {
   const lib = readJSON(F("library.json"), null); if (!lib) { console.error("Cannot read " + F("library.json")); process.exit(1); }
   const oss = readJSON(F("ossu.json"), { stages: [] }), st = readJSON(F("link-status.json"), {});
-  const rep = { updated: [], moved: [], crossDomain: [], titleChanged: [], revived: [], added: [], skipped: [], sources: [], pruned: 0, candidates: 0 };
+  const rep = { updated: [], moved: [], crossDomain: [], titleChanged: [], revived: [], wrongLang: [], added: [], skipped: [], sources: [], pruned: 0, candidates: 0 };
   let items = [];
   if (INBOX) await addInbox(INBOX, lib, st, rep);
   else if (DISC) await discover(lib, st, rep);
@@ -226,6 +228,7 @@ function prune(lib, st, rep) {
   sec(FIX ? "URLs updated (permanent redirect, same site)" : "Moved (run with --fix to update)", FIX ? rep.updated : rep.moved, x => x.it.id + ": " + (x.from || x.it.url) + " -> " + (x.to));
   sec("Moved to a different domain (review by hand)", rep.crossDomain, x => x.it.id + ": " + x.it.url + " -> " + x.to);
   sec("Page title changed (content may have been replaced)", rep.titleChanged, x => x.it.id + ": \"" + x.from + "\" -> \"" + x.to + "\"");
+  sec("Page language is not English, Arabic or German (review and remove)", rep.wrongLang, x => x.it.id + " | " + x.it.title + " | lang=" + x.lang + " | " + x.it.url);
   sec("Back online", rep.revived, i => i.id + " | " + i.title);
   sec("Discovery sources", rep.sources, x => x);
   sec("Added to the library", rep.added, r => r.id + " | " + r.title + " | " + r.url);

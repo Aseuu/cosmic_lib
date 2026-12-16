@@ -6,7 +6,7 @@ JSON.parse(fs.readFileSync(R+"creator.json","utf8"));
 const bad=[],ids=new Set(),sub=new Set(lib.subjects.map(s=>s.id)),urls=[];
 const url=u=>{try{return/^https?:$/.test(new URL(u).protocol)}catch{return false}};
 for(const r of lib.resources){for(const k of["id","title","type","subject","level","description","url","access"])if(!r[k])bad.push(r.id+": missing "+k);
-if(ids.has(r.id))bad.push("duplicate id "+r.id);ids.add(r.id);if(!sub.has(r.subject))bad.push(r.id+": unknown subject");if(!url(r.url))bad.push(r.id+": bad url");urls.push([r.id,r.url])}
+if(!["English","Arabic","German"].includes(r.language||"English"))bad.push(r.id+": language must be English, Arabic or German (got "+r.language+")");if(ids.has(r.id))bad.push("duplicate id "+r.id);ids.add(r.id);if(!sub.has(r.subject))bad.push(r.id+": unknown subject");if(!url(r.url))bad.push(r.id+": bad url");urls.push([r.id,r.url])}
 for(const s of lib.subjects)if(!lib.resources.some(r=>r.subject===s.id))bad.push("empty subject "+s.id);
 for(const p of lib.pathways)for(const[i]of p.steps)if(!ids.has(i))bad.push("path "+p.id+": unknown "+i);
 lib.resources=lib.resources.filter(r=>!(LS[r.id]&&LS[r.id].status==="dead"));

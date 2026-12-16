@@ -13348,26 +13348,6 @@
 ]
 },
 {
-"id": "e-standup",
-"title": "Stand-up Maths",
-"provider": "Stand-up Maths",
-"type": "channel",
-"subject": "mathematics",
-"level": "beginner",
-"stage": [
-"explore"
-],
-"description": "Fun mathematics by Matt Parker.",
-"url": "https://www.youtube.com/@Stand-upMaths",
-"access": "free",
-"language": "English",
-"tags": [
-"videos",
-"mathematics",
-"science communicator"
-]
-},
-{
 "id": "e-bprp",
 "title": "blackpenredpen",
 "provider": "blackpenredpen",

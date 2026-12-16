@@ -49,6 +49,9 @@ Subjects have a `group` in `library.json`: `core` (school and university fundame
 - **Theme:** change the CSS variables in `:root` of `css/style.css`.
 - A tag of `safety` on a resource shows a safety-critical note.
 
+## Language policy
+Only English, Arabic and German resources belong in the library. `tools/check.js` fails on any other `language` value, the website ignores them, and `tools/maintain.js` skips discovered pages in other languages and lists live pages whose `lang` attribute is something else.
+
 ## Keeping links fresh (automatic)
 `tools/maintain.js` (Node 18+, no installs) checks every resource and keeps the site free of dead links.
 ```
