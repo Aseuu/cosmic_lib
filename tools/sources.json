@@ -1,0 +1,7 @@
+[
+ {"name":"OSSU Math","type":"markdown","url":"https://raw.githubusercontent.com/ossu/math/master/README.md","subject":"mathematics","level":"university","resourceType":"course","access":"free","limit":25},
+ {"name":"OSSU Data Science","type":"markdown","url":"https://raw.githubusercontent.com/ossu/data-science/master/README.md","subject":"data-science","level":"university","resourceType":"course","access":"free","limit":25},
+ {"name":"OSSU Computer Science","type":"markdown","url":"https://raw.githubusercontent.com/ossu/computer-science/master/README.md","subject":"computer-science","level":"university","resourceType":"course","access":"free","limit":25},
+ {"name":"Free Programming Books","type":"markdown","url":"https://raw.githubusercontent.com/EbookFoundation/free-programming-books/main/books/free-programming-books-langs.md","subject":"computer-science","level":"intermediate","resourceType":"book","access":"free-to-read","limit":25},
+ {"name":"Awesome Courses","type":"markdown","url":"https://raw.githubusercontent.com/prakhar1989/awesome-courses/master/README.md","subject":"computer-science","level":"university","resourceType":"course","access":"free","limit":25}
+]

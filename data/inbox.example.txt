@@ -1,0 +1,6 @@
+# One resource per line:  url | subject | level | type | stage | tags
+# subject = a subject id from data/library.json (e.g. mathematics, physics, computer-science)
+# level = beginner | intermediate | university | advanced ; type = course, book, tool, lab, channel, reference
+# stage = primary, middle, high, university (comma separated) ; tags are optional and comma separated
+# Then run:  node tools/maintain.js --add data/inbox.example.txt
+https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/ | mathematics | university | course | university | linear algebra,MIT

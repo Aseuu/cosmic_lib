@@ -1,5 +1,5 @@
 (()=>{"use strict";
-const app=document.getElementById("app");let D=null,C=null,name="",done=new Set(),follow=new Set();
+const app=document.getElementById("app");let LS={},D=null,C=null,name="",done=new Set(),follow=new Set();
 try{done=new Set(JSON.parse(localStorage.getItem("cl-done")||"[]"));follow=new Set(JSON.parse(localStorage.getItem("cl-follow")||"[]"))}catch{}
 let sOk=true;try{localStorage.setItem("cl-t","1");localStorage.removeItem("cl-t")}catch{sOk=false}
 try{name=localStorage.getItem("cl-name")||""}catch{}
@@ -22,7 +22,7 @@ function hl(text,q){const f=document.createDocumentFragment();const t=q&&q.trim(
 const i=text.toLowerCase().indexOf(t.toLowerCase());if(i<0){f.append(text);return f}
 f.append(text.slice(0,i),el("mark",{text:text.slice(i,i+t.length)}),text.slice(i+t.length));return f}
 function card(r,q){const h=el("h3");if(okUrl(r.url))h.append(el("a",{href:r.url,target:"_blank",rel:"noopener noreferrer"},hl(r.title,q)));else h.append(r.title);
-return el("li",{class:"card"},h,el("p",{text:r.description||""}),el("p",{class:"meta",text:[r.provider,r.type,r.level,r.access].filter(Boolean).join(" • ")}),el("p",{class:"note",text:"Link not yet checked by a person"}),(r.tags||[]).includes("safety")?el("p",{class:"note",text:"Safety-critical topic: follow official local emergency guidance and take a certified class."}):"",chk(r.id,r.title))}
+return el("li",{class:"card"},h,el("p",{text:r.description||""}),el("p",{class:"meta",text:[r.provider,r.type,r.level,r.access].filter(Boolean).join(" • ")}),el("p",{class:"note",text:(LS[r.id]&&LS[r.id].status==="ok")?"Link checked "+LS[r.id].checked+" \u2713":(LS[r.id]&&LS[r.id].status==="uncertain")?"Could not be verified automatically":"Link not yet checked"}),(r.tags||[]).includes("safety")?el("p",{class:"note",text:"Safety-critical topic: follow official local emergency guidance and take a certified class."}):"",chk(r.id,r.title))}
 function score(r,words){let s=0;const f={t:r.title.toLowerCase(),p:(r.provider||"").toLowerCase(),g:(r.tags||[]).concat(r.language||"").join(" ").toLowerCase(),d:(r.description||"").toLowerCase(),s:subjName(r.subject).toLowerCase(),y:(r.type+" "+r.level).toLowerCase()};
 for(const w of words){let h=0;if(f.t.includes(w))h+=5;if(f.g.includes(w))h+=3;if(f.p.includes(w))h+=3;if(f.s.includes(w)||f.y.includes(w))h+=2;if(f.d.includes(w))h+=1;if(!h)return 0;s+=h}return s}
 function search(q){const stem=w=>w.endsWith("ies")?w.slice(0,-3)+"y":w.length>3&&w.endsWith("s")&&!w.endsWith("ss")?w.slice(0,-1):w;const words=q.toLowerCase().split(/[^\p{L}\p{N}+#]+/u).filter(w=>w.length>1&&!["the","and","free","learn","best","from","for","with","zero"].includes(w)).map(stem);if(!words.length)return[];
@@ -68,7 +68,7 @@ const books=()=>browse("Books","Open, free-to-read and public-domain books. Acce
 const courses=()=>browse("Courses","Courses, curricula and hands-on labs.",r=>["course","curriculum","lab"].includes(r.type));
 function ossu(){const O=D.ossu;app.replaceChildren(el("h1",{text:O.title}),el("p",{class:"lead",text:O.prereq}),el("p",{class:"note",text:O.version}),el("p",{},el("a",{href:O.source,target:"_blank",rel:"noopener noreferrer",text:"Official OSSU repository"})),bar(O.stages.flatMap(stIds)));
 O.stages.forEach(st=>{app.append(el("h2",{text:st.name}),el("p",{class:"note",text:st.note}),bar(stIds(st)));st.groups.forEach(g=>{if(g.name)app.append(el("h3",{text:g.name}));
-const ol=el("ol",{class:"steps"});g.courses.forEach(c=>{const li=el("li",{},chk(c.key,c.title)," ");if(okUrl(c.url))li.append(el("a",{href:c.url,target:"_blank",rel:"noopener noreferrer",text:c.title}));else li.append(c.title);
+const ol=el("ol",{class:"steps"});g.courses.forEach(c=>{const li=el("li",{},chk(c.key,c.title)," ");if(okUrl(c.url)&&!(LS[c.key]&&LS[c.key].status==="dead"))li.append(el("a",{href:c.url,target:"_blank",rel:"noopener noreferrer",text:c.title}));else li.append(c.title);
 li.append(el("div",{class:"note",text:c.duration+", "+c.effort+". Needs: "+c.prereq}));ol.append(li)});app.append(ol)})});updBars()}
 function progress(){app.replaceChildren(el("h1",{text:"My progress"}),el("p",{class:"lead",text:"Tick items on any page. Progress is saved only in this browser."}));
 const fs=D.subjects.filter(s=>follow.has(s.id)),shown=fs.length?fs:D.subjects;
@@ -91,7 +91,7 @@ const u=el("ul",{class:"grid"});D.cur.forEach(st=>{const ids=[...new Set(st.subj
 app.append(u,el("p",{class:"note",text:"Stages overlap: one resource can serve several stages. Start where it feels right and move up when it feels easy. For a university-style sequence, see the degree plans under Learning paths."}));updBars()}
 function stage(id,sid){const st=D.cur.find(x=>x.id===id);if(!st)return nf();const s=sid&&st.subjects.find(x=>x.id===sid);if(sid&&!s)return nf();
 if(s){app.replaceChildren(el("p",{class:"note"},el("a",{href:"#/learn",text:"Curriculum"})," / ",el("a",{href:"#/stage/"+id,text:st.n})," / "+s.n),el("h1",{text:s.n}),el("p",{class:"lead",text:s.i}),bar(subIds(st.id,s)));
-const walk=(n,d)=>{const tg=["h2","h3","h4"][Math.min(d,2)];if(n.c){app.append(el(tg,{text:n.n}));n.c.forEach(c=>walk(c,d+1));return}const it=items(n,st.id,s.s);app.append(el(tg,{text:n.n+" ("+it.length+")"}),list(it,""))};
+const walk=(n,d)=>{const tg=["h2","h3","h4"][Math.min(d,2)];if(n.c){app.append(el(tg,{text:n.n}));n.c.forEach(c=>walk(c,d+1));return}const it=items(n,st.id,s.s);app.append(el(tg,{text:n.n+" ("+it.length+")"}),it.length?list(it,""):el("p",{class:"note",text:"More resources for this topic are being checked and added."}))};
 s.t.forEach(n=>walk(n,0));return updBars()}
 app.replaceChildren(el("p",{class:"note"},el("a",{href:"#/learn",text:"Curriculum"})," / "+st.n),el("h1",{text:st.n}),el("p",{class:"lead",text:st.g+". "+st.i}));
 if(st.grades){const gl=el("p",{class:"note"},"By grade: ");st.grades.forEach(g=>gl.append(el("a",{class:"chip",href:"#/grade/"+id+"/"+g.id,text:g.n})," "));app.append(gl)}
@@ -136,7 +136,7 @@ el("h2",{text:"Philosophy"}),el("p",{text:"Knowledge should be free and curiosit
 el("h2",{text:"How resources are chosen"}),el("p",{text:"Priority goes to university courses, open curricula, open textbooks, established organizations and respected educators. Access labels (free, open-license, free-to-read, free-registration, freemium, varies) show what you can expect, but terms can change, so check the destination site."}),
 el("h2",{text:"How to use it"}),el("p",{text:"Search from the homepage, browse by subject, follow a learning path, or open the OSSU curriculum. Mark items done to track progress; it is saved in your browser only, and no personal data is collected or sent anywhere."}),
 el("h2",{text:"Credits and licensing"}),el("p",{text:"Every resource belongs to its original creator and is linked, not copied. Thanks to MIT OpenCourseWare, Harvard, Stanford, OpenStax, Khan Academy, Open Source Society University and every educator listed."}),
-el("h2",{text:"About the creator"}),el("p",{text:C.name}),el("p",{text:C.bio}));
+el("h2",{text:"Keeping links fresh"}),el("p",{text:"Links are checked automatically by a maintenance tool. Dead links are hidden, moved pages are updated and new resources are added after checks. If you still find a broken link, please tell the creator."}),el("h2",{text:"About the creator"}),el("p",{text:C.name}),el("p",{text:C.bio}));
 if(okUrl(C.website))app.append(el("p",{},el("a",{href:C.website,rel:"noopener noreferrer",text:"Website"})));
 if(C.email&&/^[^@\s]+@[^@\s]+$/.test(C.email))app.append(el("p",{text:"Email: "+C.email}));
 if(okUrl(C.github))app.append(el("p",{},el("a",{href:C.github,rel:"noopener noreferrer",text:"GitHub"})));
@@ -154,7 +154,7 @@ document.addEventListener("click",e=>closeDD(e.target));document.addEventListene
 addEventListener("keydown",e=>{if(e.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName)){const q=document.getElementById("q");if(q){e.preventDefault();q.focus()}}});
 const tt=document.getElementById("totop");tt.addEventListener("click",()=>scrollTo({top:0,behavior:RM?"auto":"smooth"}));addEventListener("scroll",()=>tt.classList.toggle("show",scrollY>600),{passive:true});
 const mb=document.getElementById("menu"),nv=document.querySelector("nav");mb.addEventListener("click",()=>{const o=nv.classList.toggle("open");mb.setAttribute("aria-expanded",String(o))});nv.addEventListener("click",e=>{if(e.target.tagName==="A"){closeDD();nv.classList.remove("open");mb.setAttribute("aria-expanded","false")}});
-Promise.all(["data/library.json","data/creator.json","data/ossu.json","data/curriculum.json","data/explore.json"].map(u=>fetch(u+"?v=15").then(r=>{if(!r.ok)throw new Error(u);return r.json()})))
-.then(([d,c,o,cu,ex])=>{D=d;C=c;D.ossu=o;D.cur=cu;D.explore=ex;let k=0;o.stages.forEach(t=>t.groups.forEach(g=>g.courses.forEach(c=>{c.key="ossu:"+k++})));D.resources=D.resources.filter(r=>r&&r.id&&r.title);D.resources.forEach(r=>{r.stage=r.stage||["university"];r._h=(r.title+" "+(r.description||"")+" "+(r.tags||[]).join(" ")).toLowerCase()});addEventListener("hashchange",route);route()})
+Promise.all(["data/library.json","data/creator.json","data/ossu.json","data/curriculum.json","data/explore.json"].map(u=>fetch(u+"?v=16").then(r=>{if(!r.ok)throw new Error(u);return r.json()})).concat(fetch("data/link-status.json?v="+new Date().toISOString().slice(0,10)).then(r=>r.ok?r.json():{}).catch(()=>({}))))
+.then(([d,c,o,cu,ex,ls])=>{LS=ls||{};D=d;C=c;D.ossu=o;D.cur=cu;D.explore=ex;let k=0;o.stages.forEach(t=>t.groups.forEach(g=>g.courses.forEach(c=>{c.key="ossu:"+k++})));D.resources=D.resources.filter(r=>r&&r.id&&r.title&&!(LS[r.id]&&LS[r.id].status==="dead"));D.resources.forEach(r=>{r.stage=r.stage||["university"];r._h=(r.title+" "+(r.description||"")+" "+(r.tags||[]).join(" ")).toLowerCase()});addEventListener("hashchange",route);route()})
 .catch(e=>{app.replaceChildren(el("p",{text:"Could not load the library data ("+e.message+"). Serve the folder with a static server, e.g. python3 -m http.server."}))});
 })();

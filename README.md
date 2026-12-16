@@ -49,6 +49,23 @@ Subjects have a `group` in `library.json`: `core` (school and university fundame
 - **Theme:** change the CSS variables in `:root` of `css/style.css`.
 - A tag of `safety` on a resource shows a safety-critical note.
 
+## Keeping links fresh (automatic)
+`tools/maintain.js` (Node 18+, no installs) checks every resource and keeps the site free of dead links.
+```
+node tools/maintain.js --fix --strict   # first run: check all links, fix moved pages, hide dead ones
+node tools/maintain.js --fix            # regular run (a link must fail twice before it is hidden, except 404/410)
+node tools/maintain.js --discover       # find new resources from tools/sources.json -> data/candidates.json
+node tools/maintain.js --discover --auto-add --max-add 10   # also add verified new finds (marked "auto": true)
+node tools/maintain.js --add inbox.txt  # add your own URLs (see data/inbox.example.txt)
+node tools/maintain.js --prune          # remove dead resources from the data files (kept in data/removed.json)
+```
+What it does:
+- **Dead links:** results go to `data/link-status.json`; the website hides any resource marked `dead`, and cards show "Link checked <date>". Sites that block bots (403, 429 and similar) are marked `uncertain` and stay visible.
+- **Moved pages:** a permanent redirect on the same site updates the URL (`--fix`); redirects to another domain, and pages whose title changed, are listed in `data/link-report.md` for you to review.
+- **New resources:** `tools/sources.json` lists curated pages (OSSU repos, free-book lists). New links found there are checked, given a title and description from the page, and added when `--auto-add` is used. Review auto-added items (they have `"auto": true` and the tag `auto-discovered`) and adjust level, stage and tags.
+- **Fully automatic:** `.github/workflows/maintain.yml` runs this every Monday on GitHub, validates the data and commits the result. You can also start it by hand from the Actions tab.
+- **Limits:** it cannot judge quality or decide what belongs in a curriculum, so new finds need a human look; run it from a normal internet connection, not behind a filter.
+
 ## Validate and check links
 ```
 node tools/check.js          # JSON, duplicate ids, subjects, pathway ids, URL format
